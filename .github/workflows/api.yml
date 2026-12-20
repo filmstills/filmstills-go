@@ -1,0 +1,22 @@
+# Fails when the live API has something this client does not know yet.
+name: API changes
+
+on:
+  schedule:
+    - cron: "37 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version: stable
+      - run: go run ./internal/gen/generate -fetch
+      - run: go test ./...
+      - run: git diff --exit-code -- types.go
