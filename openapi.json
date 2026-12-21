@@ -1760,7 +1760,7 @@
           "Clips"
         ],
         "summary": "Order a clip",
-        "description": "A clip of the whole shot, from cut to cut, with sound in mp4 and webm (gif has no sound); a shot longer than 15 s gives 15 s around the frame. For a shot from GET /lines, pass the line's time and end: the clip covers the whole line with 0.5 s around it: at least 6 s (a short line in the middle), up to 8 s. Only shots with has_preview: true have clips (otherwise 422 clip_unavailable). Answers 202 with status queued or running; poll GET /clips/{id} every 2–3 s, usually ready in 10–60 s, give up after 3 minutes. A ready clip (200, status done) has a signed download link that lives 1 hour. Ordering the same shot and format again gives the same clip. Clips count against your plan (https://filmstills.io/pricing): a clip counts once a day, when its link is given.",
+        "description": "A clip of the whole shot, from cut to cut, with sound in mp4 and webm (gif has no sound); a shot longer than 15 s gives 15 s around the frame. For a shot from GET /lines, pass the line's time and end: the clip covers the whole line from 0.3 s before it to 0.5 s after it: at least 6 s (a short line is followed by what comes next), up to 8 s. Only shots with has_preview: true have clips (otherwise 422 clip_unavailable). Answers 202 with status queued or running; poll GET /clips/{id} every 2–3 s, usually ready in 10–60 s, give up after 3 minutes. A ready clip (200, status done) has a signed download link that lives 1 hour. Ordering the same shot and format again gives the same clip. Clips count against your plan (https://filmstills.io/pricing): a clip counts once a day, when its link is given.",
         "parameters": [
           {
             "name": "id",
