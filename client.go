@@ -211,13 +211,19 @@ func (c *Client) Similar(ctx context.Context, frameID string, options *SimilarOp
 // Shots and clips
 
 // Frame gives one shot with its film and its neighbours. Lists already carry each shot: do not fetch them one by one.
-func (c *Client) Frame(ctx context.Context, frameID string) (*ShotDetails, error) {
+// With FrameOptions it also gives People: where each face is, and with Names the actor and the character. Names have
+// a daily limit, and PeopleNote says when it is used up.
+func (c *Client) Frame(ctx context.Context, frameID string, options ...*FrameOptions) (*ShotDetails, error) {
 	path, err := pathOf("frames", frameID)
 	if err != nil {
 		return nil, err
 	}
+	var query []pair
+	for _, o := range options {
+		query = append(query, o.pairs()...)
+	}
 	var answer ShotDetails
-	return &answer, c.call(ctx, http.MethodGet, path, request{}, &answer)
+	return &answer, c.call(ctx, http.MethodGet, path, request{query: query}, &answer)
 }
 
 // Image gives a link to the image: 480, 960, 1280 or 1920 px wide; 0 means the default, 960. Above 480 px it counts
@@ -352,7 +358,7 @@ func (c *Client) Film(ctx context.Context, slug string) (*Film, error) {
 	return &answer, c.call(ctx, http.MethodGet, path, request{}, &answer)
 }
 
-// FilmFrames gives the best shots of a film.
+// FilmFrames gives the best shots of a film; with Actor, all shots of this actor in it.
 func (c *Client) FilmFrames(ctx context.Context, slug string, options *FilmFramesOptions) (*FilmShots, error) {
 	path, err := pathOf("films", slug, "frames")
 	if err != nil {

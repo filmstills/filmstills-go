@@ -8,7 +8,7 @@ import (
 )
 
 // APIVersion is the version of the API description this client was made from.
-const APIVersion = "1.8.2"
+const APIVersion = "1.9.0"
 
 // SearchOptions narrow Client.Search.
 type SearchOptions struct {
@@ -28,6 +28,8 @@ type SearchOptions struct {
 	Decade string `json:"decade,omitempty"`
 	// Film slug: search inside one film.
 	Film string `json:"film,omitempty"`
+	// Only shots with this actor in them; with film — only their shots in that film. Name or slug: ryan-gosling. Pro ×10 only, otherwise 403 actor_filter_not_in_plan. Each new actor + film pair counts once in the daily limit of actor names; when it ends, shots of new pairs are left out and actor_note says how many.
+	Actor string `json:"actor,omitempty"`
 	// Results per page, 1–60. Default 40.
 	Limit int `json:"limit,omitempty"`
 	// next_cursor from the previous page.
@@ -62,6 +64,9 @@ func (o *SearchOptions) pairs() []pair {
 	}
 	if o.Film != "" {
 		p = append(p, pair{"film", o.Film})
+	}
+	if o.Actor != "" {
+		p = append(p, pair{"actor", o.Actor})
 	}
 	if o.Limit != 0 {
 		p = append(p, pair{"limit", strconv.Itoa(o.Limit)})
@@ -213,6 +218,28 @@ func (o *SimilarOptions) pairs() []pair {
 	return p
 }
 
+// FrameOptions ask Client.Frame for the people in the shot.
+type FrameOptions struct {
+	// Set to 1 to add people: where each face is — box (fractions of the image: x, y, w, h) and named (whether we know the name). No limit besides the call itself.
+	Faces bool `json:"faces,omitempty"`
+	// Set to 1 to add people with names: person (the actor) and character for each face. A daily limit of new actors per film: past it the boxes still come, person is null with named true, and people_note says so.
+	Names bool `json:"names,omitempty"`
+}
+
+func (o *FrameOptions) pairs() []pair {
+	if o == nil {
+		return nil
+	}
+	var p []pair
+	if o.Faces {
+		p = append(p, pair{"faces", strconv.FormatBool(o.Faces)})
+	}
+	if o.Names {
+		p = append(p, pair{"names", strconv.FormatBool(o.Names)})
+	}
+	return p
+}
+
 // ClipOptions shape the clip of Client.OrderClip.
 type ClipOptions struct {
 	// mp4 (best for editing), gif or webm. One of: mp4, gif, webm.
@@ -284,6 +311,8 @@ func (o *FilmsOptions) pairs() []pair {
 
 // FilmFramesOptions page Client.FilmFrames.
 type FilmFramesOptions struct {
+	// All shots of this actor in the film, in story order, instead of the best shots; total says how many. Name or slug: ryan-gosling. Pro ×10 only, otherwise 403 actor_filter_not_in_plan. Each new actor + film pair counts once in the daily limit of actor names; when it ends, shots of new pairs are left out and actor_note says how many.
+	Actor string `json:"actor,omitempty"`
 	// Results per page, 1–100. Default 24.
 	Limit int `json:"limit,omitempty"`
 	// next_cursor from the previous page.
@@ -295,6 +324,9 @@ func (o *FilmFramesOptions) pairs() []pair {
 		return nil
 	}
 	var p []pair
+	if o.Actor != "" {
+		p = append(p, pair{"actor", o.Actor})
+	}
 	if o.Limit != 0 {
 		p = append(p, pair{"limit", strconv.Itoa(o.Limit)})
 	}
@@ -463,6 +495,9 @@ type ShotDetails struct {
 	ClipSeconds *float64             `json:"clip_seconds"`
 	Film        *ShotFilm            `json:"film"`
 	Neighbors   ShotDetailsNeighbors `json:"neighbors"`
+	// Only with faces=1 or names=1; null — faces of this shot are not counted yet.
+	People     []Face `json:"people,omitempty"`
+	PeopleNote string `json:"people_note,omitempty"`
 }
 
 // ShotDetailsNeighbors is a part of an answer of the API.
@@ -471,18 +506,47 @@ type ShotDetailsNeighbors struct {
 	Next *string `json:"next"`
 }
 
+// Face is a part of an answer of the API.
+type Face struct {
+	Face  string  `json:"face"`
+	Box   FaceBox `json:"box"`
+	Named bool    `json:"named"`
+	// Only with names=1.
+	Person    map[string]any `json:"person,omitempty"`
+	Character *string        `json:"character,omitempty"`
+}
+
+// FaceBox is a part of an answer of the API.
+type FaceBox struct {
+	X float64 `json:"x"`
+	Y float64 `json:"y"`
+	W float64 `json:"w"`
+	H float64 `json:"h"`
+}
+
 // SearchResults is a part of an answer of the API.
 type SearchResults struct {
 	Data []FoundShot `json:"data"`
 	// Send it as cursor for the next page; null — no more.
 	NextCursor *string            `json:"next_cursor"`
 	Query      SearchResultsQuery `json:"query"`
+	// Only with actor: who was found.
+	Actor *SearchResultsActor `json:"actor,omitempty"`
+	// Only with actor: why some shots, or all, are missing.
+	ActorNote string `json:"actor_note,omitempty"`
 }
 
 // SearchResultsQuery is a part of an answer of the API.
 type SearchResultsQuery struct {
 	Text string  `json:"text"`
 	Lang *string `json:"lang"`
+}
+
+// Only with actor: who was found.
+type SearchResultsActor struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+	URL  string `json:"url"`
 }
 
 // ImageSearchResults is a part of an answer of the API.
@@ -625,6 +689,19 @@ type FilmShots struct {
 	Data []Shot      `json:"data"`
 	// Send it as cursor for the next page; null — no more.
 	NextCursor *string `json:"next_cursor"`
+	// Only with actor: who was found.
+	Actor *FilmShotsActor `json:"actor,omitempty"`
+	// Only with actor: why some shots, or all, are missing.
+	ActorNote string `json:"actor_note,omitempty"`
+	// Only with actor: how many shots in all.
+	Total *int `json:"total,omitempty"`
+}
+
+// Only with actor: who was found.
+type FilmShotsActor struct {
+	Name string `json:"name"`
+	Slug string `json:"slug"`
+	URL  string `json:"url"`
 }
 
 // FilmOfShots is a part of an answer of the API.

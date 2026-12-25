@@ -88,6 +88,18 @@ client.Similar(ctx, "1RNJ47E65GH2BH8VGS9ZM5H3BV", nil)
 client.Film(ctx, "blade-runner-2049-2017")
 client.FilmFrames(ctx, "blade-runner-2049-2017", nil)
 
+// Who is in the shot: a box for each face, the actor and the character
+shot, _ := client.Frame(ctx, "1RNJ47E65GH2BH8VGS9ZM5H3BV", &filmstills.FrameOptions{Names: true})
+for _, face := range shot.People {
+	if face.Person != nil {
+		fmt.Println(face.Box, face.Person.Name)
+	}
+}
+
+// Only shots with an actor (Pro ×10)
+client.Search(ctx, "close-up, neon light", &filmstills.SearchOptions{Actor: "ryan-gosling"})
+client.FilmFrames(ctx, "blade-runner-2049-2017", &filmstills.FilmFramesOptions{Actor: "ryan-gosling"})
+
 // Every page, one by one (each page is one call of your plan); range over a function needs Go 1.23
 for shot, err := range client.SearchAll(ctx, "empty diner", nil, 100) {
 	if err != nil {

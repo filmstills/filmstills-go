@@ -291,7 +291,8 @@ func (g *generator) options(name, text string, fields []field) error {
 			// Zero is a real value here (the first second of a film), so unset is nil.
 			kind, check, value = "*float64", "o.%s != nil", "strconv.FormatFloat(*o.%s, 'f', -1, 64)"
 		case types[0] == "boolean":
-			kind, check, value = "*bool", "o.%s != nil", "strconv.FormatBool(*o.%s)"
+			// Every flag of the API is off by default: false is the same as not sent.
+			kind, check, value = "bool", "o.%s", "strconv.FormatBool(o.%s)"
 		default:
 			return fmt.Errorf("%s.%s: type %s", name, f.name, types[0])
 		}
@@ -385,6 +386,7 @@ func Generate(spec []byte) ([]byte, error) {
 		{"ImageSearchOptions", "narrow Client.SearchByImage.", "/search/image", "post", []string{"url"}},
 		{"LinesOptions", "narrow Client.Lines.", "/lines", "get", []string{"q"}},
 		{"SimilarOptions", "narrow Client.Similar.", "/frames/{id}/similar", "get", nil},
+		{"FrameOptions", "ask Client.Frame for the people in the shot.", "/frames/{id}", "get", nil},
 		{"ClipOptions", "shape the clip of Client.OrderClip.", "/frames/{id}/clips", "post", nil},
 		{"FilmsOptions", "narrow and order Client.Films.", "/films", "get", nil},
 		{"FilmFramesOptions", "page Client.FilmFrames.", "/films/{slug}/frames", "get", nil},

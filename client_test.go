@@ -122,6 +122,7 @@ var filters = SearchOptions{
 var calls = map[string]func(context.Context, *Client) error{
 	"search": func(ctx context.Context, c *Client) error {
 		options := filters
+		options.Actor = "sigourney-weaver"
 		options.Cursor = "c"
 		_, err := c.Search(ctx, "neon rain", &options)
 		return err
@@ -144,7 +145,10 @@ var calls = map[string]func(context.Context, *Client) error{
 		})
 		return err
 	},
-	"frame": func(ctx context.Context, c *Client) error { _, err := c.Frame(ctx, shotID); return err },
+	"frame": func(ctx context.Context, c *Client) error {
+		_, err := c.Frame(ctx, shotID, &FrameOptions{Faces: true, Names: true})
+		return err
+	},
 	"image": func(ctx context.Context, c *Client) error { _, err := c.Image(ctx, shotID, 1280); return err },
 	"orderClip": func(ctx context.Context, c *Client) error {
 		_, err := c.OrderClip(ctx, shotID, &ClipOptions{Format: "gif", Time: float(1.5), End: float(3)})
@@ -157,7 +161,7 @@ var calls = map[string]func(context.Context, *Client) error{
 	},
 	"film": func(ctx context.Context, c *Client) error { _, err := c.Film(ctx, "alien-1979"); return err },
 	"filmFrames": func(ctx context.Context, c *Client) error {
-		_, err := c.FilmFrames(ctx, "alien-1979", &FilmFramesOptions{Limit: 5, Cursor: "c"})
+		_, err := c.FilmFrames(ctx, "alien-1979", &FilmFramesOptions{Actor: "sigourney-weaver", Limit: 5, Cursor: "c"})
 		return err
 	},
 	"saved": func(ctx context.Context, c *Client) error {
